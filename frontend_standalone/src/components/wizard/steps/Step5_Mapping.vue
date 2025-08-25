@@ -25,241 +25,15 @@
         </q-card-section>
 
         <q-card-section>
-          <div class="mapping-tools">
-            <div class="mapping-actions">
-              <q-select
-                v-model="selectedLrField"
-                :options="lrSchemaFields"
-                label="LogRhythm Schema Field"
-                outlined
-                dense
-                use-input
-                hide-selected
-                fill-input
-                input-debounce="0"
-                class="schema-field-selector"
-                @filter="filterLrFields"
-              >
-                <template v-slot:no-option>
-                  <q-item>
-                    <q-item-section class="text-grey">
-                      No results
-                    </q-item-section>
-                  </q-item>
-                </template>
-              </q-select>
-
-              <q-btn
-                color="primary"
-                label="Add Mapping"
-                icon-right="add"
-                no-caps
-                unelevated
-                :disable="!selectedLrField"
-                @click="openAddMapping"
-                class="add-mapping-btn"
-              />
-            </div>
-          </div>
-
-          <q-separator class="q-my-md" />
-
-          <div class="mapping-table-container">
-            <q-table
-              :data="mappings"
-              :columns="mappingColumns"
-              row-key="id"
-              bordered
-              flat
-              :pagination="{ rowsPerPage: 10 }"
-              class="mapping-table"
-            >
-              <template v-slot:body="props">
-                <q-tr :props="props">
-                  <q-td key="inputRule" :props="props">
-                    <div class="json-path-cell">{{ props.row.inputRule }}</div>
-                  </q-td>
-
-                  <q-td key="lrSchemaField" :props="props">
-                    <div class="schema-field-cell">{{ props.row.lrSchemaField }}</div>
-                  </q-td>
-
-                  <q-td key="type" :props="props">
-                    <q-badge :color="getTypeColor(props.row.type)">
-                      {{ props.row.type }}
-                    </q-badge>
-                  </q-td>
-
-                  <q-td key="operations" :props="props">
-                    <div class="operations-cell">
-                      <q-chip v-if="props.row.format" size="sm" outline color="secondary">
-                        Format: {{ props.row.format }}
-                      </q-chip>
-                      <q-chip v-if="props.row.default" size="sm" outline color="accent">
-                        Default: {{ props.row.default }}
-                      </q-chip>
-                    </div>
-                  </q-td>
-
-                  <q-td key="actions" :props="props">
-                    <div class="action-buttons">
-                      <q-btn
-                        flat
-                        round
-                        size="sm"
-                        color="info"
-                        icon="edit"
-                        @click="editMapping(props.row)"
-                      >
-                        <q-tooltip>Edit mapping</q-tooltip>
-                      </q-btn>
-
-                      <q-btn
-                        flat
-                        round
-                        size="sm"
-                        color="negative"
-                        icon="delete"
-                        @click="deleteMapping(props.row.id)"
-                      >
-                        <q-tooltip>Remove mapping</q-tooltip>
-                      </q-btn>
-                    </div>
-                  </q-td>
-                </q-tr>
-              </template>
-
-              <template v-slot:no-data>
-                <div class="no-mappings">
-                  <q-icon name="info" size="2rem" color="grey-7" />
-                  <p class="q-mt-sm">No field mappings defined yet</p>
-                  <q-btn
-                    color="primary"
-                    label="Add Your First Mapping"
-                    no-caps
-                    unelevated
-                    icon-right="add"
-                    @click="openAddMapping"
-                    class="q-mt-sm"
-                  />
-                </div>
-              </template>
-            </q-table>
-          </div>
-
-          <div class="mapping-stats q-mt-md">
-            <q-chip color="primary" text-color="white" icon="info">
-              {{ mappings.length }} mappings defined
-            </q-chip>
-
-            <q-chip color="accent" text-color="white" icon="info">
-              {{ unmappedFieldsCount }} fields unmapped
-            </q-chip>
-          </div>
-
-          <!-- Add/Edit Mapping Dialog -->
-          <q-dialog v-model="mappingDialog" persistent>
-            <q-card style="min-width: 500px; max-width: 80vw;">
-              <q-card-section class="row items-center">
-                <div class="text-h6">{{ editingMapping ? 'Edit' : 'Add' }} Field Mapping</div>
-                <q-space />
-                <q-btn icon="close" flat round dense v-close-popup />
-              </q-card-section>
-
-              <q-separator />
-
-              <q-card-section>
-                <div class="mapping-form">
-                  <div class="row q-col-gutter-md">
-                    <!-- Input Rule (JSON Path) -->
-                    <div class="col-12 col-md-6">
-                      <q-select
-                        v-model="mappingForm.inputRule"
-                        :options="jsonPathOptions"
-                        label="JSON Path *"
-                        outlined
-                        dense
-                        use-input
-                        hide-selected
-                        fill-input
-                        class="full-width"
-                      />
-                    </div>
-
-                    <!-- LR Schema Field -->
-                    <div class="col-12 col-md-6">
-                      <q-select
-                        v-model="mappingForm.lrSchemaField"
-                        :options="lrSchemaFields"
-                        label="LogRhythm Schema Field *"
-                        outlined
-                        dense
-                        class="full-width"
-                      />
-                    </div>
-
-                    <!-- Data Type -->
-                    <div class="col-12 col-md-6">
-                      <q-select
-                        v-model="mappingForm.type"
-                        :options="dataTypeOptions"
-                        label="Data Type *"
-                        outlined
-                        dense
-                        class="full-width"
-                      />
-                    </div>
-
-                    <!-- Format -->
-                    <div class="col-12 col-md-6">
-                      <q-input
-                        v-model="mappingForm.format"
-                        label="Format (optional)"
-                        hint="e.g., yyyy-MM-dd HH:mm:ss for DateTime"
-                        outlined
-                        dense
-                        class="full-width"
-                      />
-                    </div>
-
-                    <!-- Default Value -->
-                    <div class="col-12">
-                      <q-input
-                        v-model="mappingForm.default"
-                        label="Default Value (optional)"
-                        hint="Value to use if field is missing"
-                        outlined
-                        dense
-                        class="full-width"
-                      />
-                    </div>
-
-                    <!-- Alternative Fields -->
-                    <div class="col-12">
-                      <q-select
-                        v-model="mappingForm.alternativeFields"
-                        :options="jsonPathOptions"
-                        label="Alternative Fields (optional)"
-                        hint="Backup fields if primary is missing"
-                        outlined
-                        dense
-                        use-chips
-                        multiple
-                        class="full-width"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </q-card-section>
-
-              <q-separator />
-
-              <q-card-actions align="right">
-                <q-btn flat label="Cancel" color="grey" v-close-popup no-caps />
-                <q-btn unelevated label="Save" color="primary" @click="saveMapping" no-caps />
-              </q-card-actions>
-            </q-card>
-          </q-dialog>
+          <!-- Schema Field Mapper Component -->
+          <SchemaFieldMapper
+            :source-fields="jsonPathOptions"
+            :existing-mappings="mappings"
+            :schema-fields="lrSchemaFields"
+            :sample-data="sampleJsonData"
+            @update:mappings="updateMappings"
+            @mapping-added="handleMappingAdded"
+          />
         </q-card-section>
       </q-card>
     </div>
@@ -286,8 +60,15 @@
 </template>
 
 <script>
+import SchemaFieldMapper from '../components/SchemaFieldMapper.vue'
+import { mapState, mapGetters, mapMutations } from 'vuex'
+
 export default {
   name: 'Step5_Mapping',
+
+  components: {
+    SchemaFieldMapper
+  },
 
   data () {
     return {
@@ -325,29 +106,6 @@ export default {
         }
       ],
 
-      // Table columns
-      mappingColumns: [
-        { name: 'inputRule', label: 'JSON Path', field: 'inputRule', align: 'left', sortable: true },
-        { name: 'lrSchemaField', label: 'LR Schema Field', field: 'lrSchemaField', align: 'left', sortable: true },
-        { name: 'type', label: 'Type', field: 'type', align: 'center', sortable: true },
-        { name: 'operations', label: 'Operations', field: 'operations', align: 'left' },
-        { name: 'actions', label: 'Actions', field: 'actions', align: 'center' }
-      ],
-
-      // Form data
-      selectedLrField: null,
-      mappingDialog: false,
-      editingMapping: null,
-      mappingForm: {
-        inputRule: '',
-        lrSchemaField: '',
-        type: 'String',
-        format: null,
-        default: null,
-        alternativeFields: [],
-        fanoutParentElement: null
-      },
-
       // Options
       lrSchemaFields: [
         'normal_msg_date', 'login', 'srcip', 'srcport', 'dstip', 'dstport',
@@ -365,39 +123,77 @@ export default {
         'String', 'DateTime', 'Number', 'Decimal', 'Boolean'
       ],
 
+      // Sample JSON data for previewing fields
+      sampleJsonData: this.$store.state.wizard?.sampleData?.parsedData || {
+        timestamp: '2023-07-15T10:30:45.123Z',
+        user: {
+          name: 'jsmith',
+          id: 12345,
+          role: 'admin'
+        },
+        source: {
+          ip: '192.168.1.100',
+          port: 4567
+        },
+        destination: {
+          ip: '10.0.0.5',
+          port: 8080
+        },
+        event: {
+          id: 'EVT-9876',
+          type: 'authentication',
+          action: 'login',
+          status: 'success'
+        },
+        message: 'User login successful',
+        level: 'info',
+        metadata: {
+          source: 'web-app'
+        },
+        tags: ['security', 'authentication'],
+        host: {
+          name: 'webserver-01'
+        },
+        agent: {
+          type: 'browser',
+          version: 'v1.2.3'
+        },
+        log: {
+          level: 'INFO'
+        }
+      },
+
       // Stats
       unmappedFieldsCount: 12
     }
   },
 
+  computed: {
+    ...mapState('wizard', ['fieldMappings', 'sampleData']),
+    ...mapGetters('wizard', ['getFieldPaths'])
+  },
+
+  created () {
+    // Load mappings from store if available
+    if (this.fieldMappings && Array.isArray(this.fieldMappings.mappings)) {
+      this.mappings = [...this.fieldMappings.mappings]
+    }
+
+    // Load field paths from store
+    if (this.getFieldPaths && this.getFieldPaths.length > 0) {
+      this.jsonPathOptions = [...this.getFieldPaths]
+    }
+
+    // Update unmapped fields count
+    this.updateUnmappedFieldsCount()
+  },
+
   methods: {
+    ...mapMutations('wizard', ['UPDATE_FIELD_MAPPINGS']),
+
     proceedToNext () {
       this.$emit('step-valid')
       this.$emit('next-step')
-    },
-
-    filterLrFields (val, update) {
-      if (val === '') {
-        update(() => {
-          this.lrSchemaFields = [
-            'normal_msg_date', 'login', 'srcip', 'srcport', 'dstip', 'dstport',
-            'session_id', 'domain', 'subject', 'object', 'action', 'status',
-            'process_id', 'process_name', 'hash', 'url', 'user_agent', 'command',
-            'result_code', 'parent_process_id', 'parent_process_name', 'vendor_msg_id'
-          ]
-        })
-        return
-      }
-
-      update(() => {
-        const needle = val.toLowerCase()
-        this.lrSchemaFields = [
-          'normal_msg_date', 'login', 'srcip', 'srcport', 'dstip', 'dstport',
-          'session_id', 'domain', 'subject', 'object', 'action', 'status',
-          'process_id', 'process_name', 'hash', 'url', 'user_agent', 'command',
-          'result_code', 'parent_process_id', 'parent_process_name', 'vendor_msg_id'
-        ].filter(v => v.toLowerCase().indexOf(needle) > -1)
-      })
     },
 
     getTypeColor (type) {
@@ -411,62 +207,35 @@ export default {
       return colorMap[type] || 'grey'
     },
 
-    openAddMapping () {
-      this.editingMapping = null
-      this.mappingForm = {
-        inputRule: '',
-        lrSchemaField: this.selectedLrField,
-        type: 'String',
-        format: null,
-        default: null,
-        alternativeFields: [],
-        fanoutParentElement: null
-      }
-      this.mappingDialog = true
+    // Update mappings from the SchemaFieldMapper component
+    updateMappings (newMappings) {
+      this.mappings = [...newMappings]
+
+      // Update unmapped fields count
+      this.updateUnmappedFieldsCount()
+
+      // Save to store or parent component if needed
+      this.saveMappingsToStore()
     },
 
-    editMapping (mapping) {
-      this.editingMapping = mapping
-      this.mappingForm = { ...mapping }
-      this.mappingDialog = true
+    handleMappingAdded (newMapping) {
+      // Update UI stats
+      this.updateUnmappedFieldsCount()
+
+      // Additional logic if needed when a mapping is added
+      console.log('New mapping added:', newMapping)
     },
 
-    saveMapping () {
-      if (!this.mappingForm.inputRule || !this.mappingForm.lrSchemaField) {
-        this.$q.notify({
-          message: 'JSON Path and Schema Field are required',
-          color: 'negative',
-          icon: 'warning',
-          position: 'top',
-          timeout: 2000
-        })
-        return
-      }
-
-      if (this.editingMapping) {
-        // Update existing mapping
-        const index = this.mappings.findIndex(m => m.id === this.editingMapping.id)
-        if (index !== -1) {
-          this.mappings[index] = { ...this.mappingForm, id: this.editingMapping.id }
-        }
-      } else {
-        // Add new mapping
-        const newId = this.mappings.length > 0
-          ? Math.max(...this.mappings.map(m => m.id)) + 1
-          : 1
-
-        this.mappings.push({ ...this.mappingForm, id: newId })
-      }
-
-      this.selectedLrField = null
-      this.mappingDialog = false
+    updateUnmappedFieldsCount () {
+      // Calculate unmapped fields by comparing source fields to mapped fields
+      const mappedPaths = this.mappings.map(m => m.inputRule)
+      const unmappedCount = this.jsonPathOptions.filter(path => !mappedPaths.includes(path)).length
+      this.unmappedFieldsCount = unmappedCount
     },
 
-    deleteMapping (id) {
-      const index = this.mappings.findIndex(m => m.id === id)
-      if (index !== -1) {
-        this.mappings.splice(index, 1)
-      }
+    saveMappingsToStore () {
+      // Save mappings to Vuex store
+      this.UPDATE_FIELD_MAPPINGS({ mappings: this.mappings })
     }
   }
 }

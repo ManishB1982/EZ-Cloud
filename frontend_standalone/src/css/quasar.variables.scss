@@ -30,6 +30,9 @@ $warning   : #F2C037;
 // Secondary color
 $secondaryForDarkMode: #3a3c3d; // Dark gray for dark mode
 
+// Control border color
+$controlBorderColor: #ffffff; // White border for all controls
+
 // Theme variables with standardized naming conventions
 :root {
   /* ===== Brand Colors ===== */
@@ -67,4 +70,7 @@ $secondaryForDarkMode: #3a3c3d; // Dark gray for dark mode
   --focus-ring-style: solid;
   --focus-ring-offset: 2px;
   --q-color-primaryForDarkMode: var(--primary-dark);
+  
+  /* Control Border */
+  --control-border: none;
 }

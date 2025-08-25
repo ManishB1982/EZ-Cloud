@@ -7,24 +7,44 @@
           <img src="../../logo/night.svg" class="q-mr-md" style="height: 36px; width: auto;" alt="LogRhythm Logo" />
           <div>
             <h1 class="text-h4 q-mb-none">JSON Policy Builder Wizard</h1>
-            <p class="text-subtitle2 text-grey-6 q-mb-none">
+            <p class="text-subtitle2 text-grey-4 q-mb-none">
               Create LogRhythm policies step-by-step
             </p>
           </div>
         </div>
 
         <div class="header-actions">
+          <!-- Theme Toggle -->
+          <WizardThemeToggle
+            :is-dark-mode="darkMode"
+            @toggle-theme="toggleTheme"
+            class="q-mr-sm"
+          />
+
           <!-- Help Toggle -->
           <q-btn
             flat
             dense
             round
             icon="help_outline"
-            color="grey-7"
+            color="grey-5"
             @click="toggleHelp"
             class="q-mr-sm"
           >
             <q-tooltip>Show Help</q-tooltip>
+          </q-btn>
+
+          <!-- Save Status -->
+          <q-btn
+            flat
+            dense
+            round
+            :icon="lastSaved ? 'cloud_done' : 'cloud_upload'"
+            :color="lastSaved ? 'positive' : 'grey-5'"
+            @click="saveWizardState"
+            class="q-mr-sm"
+          >
+            <q-tooltip>{{ lastSaved ? 'Last saved ' + formatTimeAgo(lastSaved) : 'Save progress' }}</q-tooltip>
           </q-btn>
 
           <!-- Exit Wizard -->
@@ -33,7 +53,7 @@
             dense
             round
             icon="close"
-            color="grey-7"
+            color="grey-5"
             @click="showExitDialog = true"
           >
             <q-tooltip>Exit Wizard</q-tooltip>
@@ -44,10 +64,10 @@
       <!-- Progress Bar -->
       <div class="progress-container">
         <div class="progress-info">
-          <span class="text-caption text-grey-6">
+          <span class="text-caption text-grey-4">
             Step {{ currentStep + 1 }} of {{ steps.length }}
           </span>
-          <span class="text-caption text-grey-6">
+          <span class="text-caption text-grey-4">
             {{ progressPercentage }}% Complete
           </span>
         </div>
@@ -72,6 +92,9 @@
           :completed-steps="completedSteps"
           @navigate="navigateToStep"
           @toggle-sidebar="sidebarCollapsed = !sidebarCollapsed"
+          @reset-wizard="resetWizard"
+          @save-progress="saveWizardState"
+          @show-help="toggleHelp"
         />
       </div>
 
@@ -187,7 +210,7 @@
 
         <q-card-section>
           <p>Are you sure you want to exit the wizard?</p>
-          <p class="text-caption text-grey-6">
+          <p class="text-caption text-grey-4">
             Your progress will be saved automatically and you can resume later.
           </p>
         </q-card-section>
@@ -244,6 +267,7 @@ import { mapState, mapGetters, mapActions } from 'vuex'
 import { themeService } from '../../boot/theme-service'
 import WizardNavigation from './WizardNavigation.vue'
 import WizardHelp from './WizardHelp.vue'
+import WizardThemeToggle from './WizardThemeToggle.vue'
 
 // Step Components (lazy loaded)
 const Step1Introduction = () => import('./steps/Step1_Introduction.vue')
@@ -258,7 +282,8 @@ export default {
 
   components: {
     WizardNavigation,
-    WizardHelp
+    WizardHelp,
+    WizardThemeToggle
   },
 
   data () {
@@ -339,15 +364,31 @@ export default {
   },
 
   watch: {
-    // Watch for changes to save state
-    '$store.state.wizard': {
-      handler () {
-        if (this.ui.autoSave) {
-          this.debouncedSave()
-        }
-      },
+    // Watch specific state properties that would trigger autosave
+    // This is more efficient than deep-watching the entire state object
+    '$store.state.wizard.projectConfig': {
+      handler: 'handleStateChange',
       deep: true
     },
+    '$store.state.wizard.sampleData': {
+      handler: 'handleStateChange',
+      deep: true
+    },
+    '$store.state.wizard.schemaRules': {
+      handler: 'handleStateChange',
+      deep: true
+    },
+    '$store.state.wizard.filterRules': {
+      handler: 'handleStateChange',
+      deep: true
+    },
+    '$store.state.wizard.fieldMappings': {
+      handler: 'handleStateChange',
+      deep: true
+    },
+    // Watch navigation state with simpler watchers (no deep watching needed)
+    '$store.state.wizard.currentStep': 'handleStateChange',
+    '$store.state.wizard.completedSteps': 'handleStateChange',
 
     // Show save indicator when saved
     lastSaved (newValue, oldValue) {
@@ -369,11 +410,20 @@ export default {
   },
 
   mounted () {
-    // No theme change listeners needed - always dark mode
+    // Listen for theme changes
+    this.themeChangeListener = (isDark) => {
+      this.$store.commit('wizard/UPDATE_UI_STATE', { darkMode: isDark })
+    }
+    themeService.addListener(this.themeChangeListener)
   },
 
   beforeDestroy () {
-    // Cleanup
+    // Cleanup theme listener
+    if (this.themeChangeListener) {
+      themeService.removeListener(this.themeChangeListener)
+    }
+
+    // Cleanup auto-save timer
     if (this.autoSaveTimer) {
       clearTimeout(this.autoSaveTimer)
     }
@@ -416,10 +466,18 @@ export default {
     },
 
     setupAutoSave () {
-      // Debounced save function
-      this.debouncedSave = this.$_.debounce(() => {
+      // Create a more efficient debounced save function with leading: false, trailing: true
+      // This ensures we don't immediately save on every keystroke but wait until typing pauses
+      if (typeof this.debouncedSave === 'function') {
+        // Clear any existing debounced function to prevent memory leaks
+        this.debouncedSave.cancel && this.debouncedSave.cancel()
+      }
+
+      // Use lodash directly rather than through this.$_
+      const debounce = require('lodash/debounce')
+      this.debouncedSave = debounce(() => {
         this.saveState()
-      }, 2000)
+      }, 2000, { leading: false, trailing: true })
     },
 
     // Navigation methods
@@ -459,7 +517,29 @@ export default {
 
     // UI methods
     toggleHelp () {
-      this.$store.commit('wizard/TOGGLE_HELP')
+      this.$store.commit('wizard/TOGGLE_HELP', { context: this.getCurrentStep.id })
+    },
+
+    toggleTheme () {
+      const newMode = !this.darkMode
+      themeService.setTheme(newMode ? 'dark' : 'light')
+    },
+
+    saveWizardState () {
+      this.saveState().then(() => {
+        this.$q.notify({
+          type: 'positive',
+          message: 'Wizard progress saved',
+          timeout: 2000
+        })
+      }).catch(error => {
+        this.$q.notify({
+          type: 'negative',
+          message: 'Failed to save wizard progress',
+          timeout: 3000
+        })
+        console.error('Save error:', error)
+      })
     },
 
     async exitWizard () {
@@ -471,6 +551,49 @@ export default {
         this.$router.push('/')
       } catch (error) {
         console.error('Error exiting wizard:', error)
+      }
+    },
+
+    async resetWizard () {
+      try {
+        // Show confirmation dialog using q-dialog
+        this.$q.dialog({
+          title: 'Reset Wizard',
+          message: 'Are you sure you want to reset all wizard data? This action cannot be undone.',
+          cancel: true,
+          persistent: true
+        }).onOk(async () => {
+          // Set loading state
+          this.$store.commit('wizard/SET_LOADING', { isLoading: true, message: 'Resetting wizard data...' })
+
+          try {
+            // Clear the state
+            await this.clearState()
+
+            // Initialize new wizard
+            await this.initializeWizard()
+
+            // Navigate to first step
+            await this.navigateToStep(0)
+
+            // Notify user
+            this.$q.notify({
+              type: 'positive',
+              message: 'Wizard has been reset successfully',
+              timeout: 2000
+            })
+          } catch (error) {
+            console.error('Error resetting wizard:', error)
+            this.$store.commit('wizard/ADD_GLOBAL_ERROR', {
+              message: 'Failed to reset wizard. Please try again.',
+              type: 'error'
+            })
+          } finally {
+            this.$store.commit('wizard/SET_LOADING', { isLoading: false })
+          }
+        })
+      } catch (error) {
+        console.error('Error in resetWizard:', error)
       }
     },
 
@@ -499,6 +622,17 @@ export default {
     },
 
     // Utility methods
+    // Common handler for state changes to trigger autosave
+    handleStateChange () {
+      if (this.ui.autoSave && typeof this.debouncedSave === 'function') {
+        this.debouncedSave()
+      } else if (this.ui.autoSave) {
+        // If debouncedSave is not available, setup and call it
+        this.setupAutoSave()
+        this.debouncedSave()
+      }
+    },
+
     formatTimeAgo (timestamp) {
       const now = new Date()
       const time = new Date(timestamp)
@@ -530,7 +664,7 @@ export default {
 
   &.dark-theme {
     background: #1a1a1a !important;
-    color: var(--text-color-dark) !important;
+    color: var(--text-color-dark, rgba(255, 255, 255, 0.95)) !important;
   }
 }
 
@@ -550,7 +684,7 @@ export default {
 
   .dark-theme & {
     background: #232323;
-    border-color: var(--q-color-grey-8);
+    border-color: var(--q-color-grey-6);
   }
 }
 
@@ -570,7 +704,7 @@ export default {
     font-weight: 600;
 
     .dark-theme & {
-      color: var(--q-dark-page);
+      color: white;
     }
   }
 }
@@ -619,7 +753,7 @@ export default {
 
   .dark-theme & {
     background: #1a1a1a;
-    border-color: var(--q-color-grey-8);
+    border-color: var(--q-color-grey-6);
   }
 }
 
@@ -656,7 +790,7 @@ export default {
 
   .dark-theme & {
     background: #232323;
-    border-color: var(--q-color-grey-8);
+    border-color: var(--q-color-grey-6);
   }
 }
 
@@ -693,7 +827,7 @@ export default {
 
   .dark-theme & {
     background: var(--q-dark);
-    border-color: var(--q-color-grey-8);
+    border-color: var(--q-color-grey-6);
   }
 }
 
@@ -705,7 +839,7 @@ export default {
   border-bottom: 1px solid var(--q-color-grey-3);
 
   .dark-theme & {
-    border-color: var(--q-color-grey-8);
+    border-color: var(--q-color-grey-6);
   }
 }
 
@@ -719,7 +853,7 @@ export default {
   background: rgba(255, 255, 255, 0.9);
 
   .dark-theme & {
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.7);
   }
 }
 
@@ -748,9 +882,11 @@ export default {
   font-weight: 500;
   padding: 8px 16px;
   transition: all 200ms ease;
+  border: none !important;
 
   &--primary {
     box-shadow: 0 2px 4px rgba(25, 118, 210, 0.3);
+    border: none !important;
 
     &:hover:not(:disabled) {
       box-shadow: 0 4px 8px rgba(25, 118, 210, 0.4);
@@ -810,6 +946,75 @@ export default {
 .fade-enter,
 .fade-leave-to {
   opacity: 0;
+}
+
+// Enhanced dark mode form controls
+.dark-theme {
+  // Better input field contrast
+  .q-field--outlined, .q-field--filled, .q-select, .q-input {
+    .q-field__native, .q-field__input {
+      color: white !important;
+    }
+
+    .q-field__label {
+      color: rgba(255, 255, 255, 0.8) !important;
+    }
+
+    .q-field__hint {
+      color: rgba(255, 255, 255, 0.7) !important;
+    }
+
+    &.q-field--disabled {
+      .q-field__native, .q-field__input, .q-field__label {
+        opacity: 0.7 !important;
+      }
+    }
+  }
+
+  // Better dropdown/popup contrast
+  .q-menu, .q-dialog__inner {
+    color: white !important;
+    background: #2a2a2a !important;
+
+    .q-item {
+      color: white !important;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+      }
+    }
+  }
+
+  // Better table contrast
+  .q-table {
+    th, td {
+      color: white !important;
+    }
+
+    .q-table__bottom {
+      color: rgba(255, 255, 255, 0.7) !important;
+    }
+  }
+
+  // Better button contrast
+  .q-btn {
+    &.text-grey-7, &.text-grey-6, &.text-grey-5 {
+      color: white !important;
+    }
+
+    &.q-btn--outline {
+      border-color: currentColor !important;
+    }
+
+    &:disabled {
+      opacity: 0.6 !important;
+    }
+  }
+
+  // Better checkbox/radio contrast
+  .q-checkbox__label, .q-radio__label {
+    color: white !important;
+  }
 }
 
 // Responsive design

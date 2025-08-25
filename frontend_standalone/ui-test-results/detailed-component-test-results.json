@@ -1,0 +1,386 @@
+{
+  "timestamp": "2025-08-21T04:05:44.529Z",
+  "componentDetails": [
+    {
+      "name": "WizardContainer",
+      "path": "#/wizard",
+      "selectors": {
+        ".wizard-container": {
+          "exists": true,
+          "visible": true
+        },
+        ".wizard-header": {
+          "exists": true,
+          "visible": true
+        },
+        ".wizard-footer": {
+          "exists": false,
+          "visible": false
+        },
+        ".wizard-content": {
+          "exists": true,
+          "visible": true
+        }
+      },
+      "screenshot": "WizardContainer-detailed.png"
+    },
+    {
+      "name": "WizardHelp",
+      "path": "#/wizard",
+      "selectors": {
+        ".wizard-help-panel": {
+          "exists": false,
+          "visible": false
+        },
+        ".help-panel": {
+          "exists": false,
+          "visible": false
+        },
+        ".help-content": {
+          "exists": true,
+          "visible": true
+        }
+      },
+      "screenshot": "WizardHelp-detailed.png"
+    },
+    {
+      "name": "FilterConfig",
+      "path": "#/wizard/filter-config",
+      "selectors": {
+        ".filter-config": {
+          "exists": false,
+          "visible": false
+        },
+        ".filter-rule-builder": {
+          "exists": false,
+          "visible": false
+        },
+        ".filter-rules": {
+          "exists": false,
+          "visible": false
+        }
+      },
+      "screenshot": "FilterConfig-detailed.png"
+    },
+    {
+      "name": "Mapping",
+      "path": "#/wizard/mapping",
+      "selectors": {
+        ".mapping-container": {
+          "exists": false,
+          "visible": false
+        },
+        ".schema-field-mapper": {
+          "exists": false,
+          "visible": false
+        },
+        ".mapping-fields": {
+          "exists": false,
+          "visible": false
+        }
+      },
+      "screenshot": "Mapping-detailed.png"
+    },
+    {
+      "name": "Export",
+      "path": "#/wizard/export",
+      "selectors": {
+        ".export-container": {
+          "exists": false,
+          "visible": false
+        },
+        ".export-options": {
+          "exists": false,
+          "visible": false
+        },
+        ".export-preview": {
+          "exists": false,
+          "visible": false
+        }
+      },
+      "screenshot": "Export-detailed.png"
+    }
+  ],
+  "themeConsistency": [
+    {
+      "component": "WizardContainer",
+      "darkThemeApplied": true,
+      "inconsistentElements": [
+        {
+          "element": "DIV.wizard-header",
+          "backgroundColor": "rgb(35, 35, 35)",
+          "textContent": "JSON Policy Builder Wizard\n   "
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.q-linear-progress__track.absolute-full.q-linear-progress__track--with-transition.q-linear-progress__track--light.bg-grey-3",
+          "backgroundColor": "rgb(238, 238, 238)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.q-linear-progress__model.absolute-full.q-linear-progress__model--with-transition.q-linear-progress__model--determinate",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.step-item.step-current.step-in-progress.step-clickable",
+          "backgroundColor": "rgba(25, 118, 210, 0.08)",
+          "textContent": "radio_button_checkedIntroducti"
+        },
+        {
+          "element": "I.step-icon.active.q-icon.notranslate.material-icons",
+          "backgroundColor": "rgb(255, 255, 255)",
+          "textContent": "radio_button_checked"
+        },
+        {
+          "element": "DIV.q-chip.row.inline.no-wrap.items-center.status-chip.bg-primary.text-white.q-chip--colored.q-chip--dense",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "play_arrow\n                Act"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.step-icon",
+          "backgroundColor": "rgba(25, 118, 210, 0.1)",
+          "textContent": "play_circle_outline"
+        },
+        {
+          "element": "DIV.description-card.q-card.q-card--bordered.q-card--flat.no-shadow.mode-create",
+          "backgroundColor": "rgb(44, 44, 44)",
+          "textContent": "add_circleCreate New PolicyBui"
+        },
+        {
+          "element": "DIV.q-avatar.bg-primary.text-white.q-chip--colored",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "data_object"
+        },
+        {
+          "element": "DIV.q-avatar.bg-secondary.text-white.q-chip--colored",
+          "backgroundColor": "rgb(58, 60, 61)",
+          "textContent": "schema"
+        },
+        {
+          "element": "DIV.q-avatar.bg-accent.text-white.q-chip--colored",
+          "backgroundColor": "rgb(156, 39, 176)",
+          "textContent": "help_outline"
+        },
+        {
+          "element": "BUTTON.q-btn.q-btn-item.non-selectable.no-outline.wizard-btn.wizard-btn--primary.q-btn--unelevated.q-btn--rectangle.bg-primary.text-white.disabled.q-btn--wrap",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "Start Building Policyarrow_for"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.wizard-controls",
+          "backgroundColor": "rgb(35, 35, 35)",
+          "textContent": "arrow_backBackNextarrow_forwar"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "BUTTON.q-btn.q-btn-item.non-selectable.no-outline.wizard-btn.wizard-btn--primary.q-btn--unelevated.q-btn--rectangle.bg-primary.text-white.disabled.q-btn--wrap",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "Nextarrow_forward"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.wizard-header",
+          "backgroundColor": "rgb(35, 35, 35)",
+          "textContent": "JSON Policy Builder Wizard\n   "
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.q-linear-progress__track.absolute-full.q-linear-progress__track--with-transition.q-linear-progress__track--light.bg-grey-3",
+          "backgroundColor": "rgb(238, 238, 238)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.q-linear-progress__model.absolute-full.q-linear-progress__model--with-transition.q-linear-progress__model--determinate",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.step-icon",
+          "backgroundColor": "rgba(25, 118, 210, 0.1)",
+          "textContent": "play_circle_outline"
+        },
+        {
+          "element": "DIV.description-card.q-card.q-card--bordered.q-card--flat.no-shadow.mode-create",
+          "backgroundColor": "rgb(44, 44, 44)",
+          "textContent": "add_circleCreate New PolicyBui"
+        },
+        {
+          "element": "DIV.q-avatar.bg-primary.text-white.q-chip--colored",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "data_object"
+        },
+        {
+          "element": "DIV.q-avatar.bg-secondary.text-white.q-chip--colored",
+          "backgroundColor": "rgb(58, 60, 61)",
+          "textContent": "schema"
+        },
+        {
+          "element": "DIV.q-avatar.bg-accent.text-white.q-chip--colored",
+          "backgroundColor": "rgb(156, 39, 176)",
+          "textContent": "help_outline"
+        },
+        {
+          "element": "BUTTON.q-btn.q-btn-item.non-selectable.no-outline.wizard-btn.wizard-btn--primary.q-btn--unelevated.q-btn--rectangle.bg-primary.text-white.disabled.q-btn--wrap",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "Start Building Policyarrow_for"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "DIV.wizard-controls",
+          "backgroundColor": "rgb(35, 35, 35)",
+          "textContent": "arrow_backBackNextarrow_forwar"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        },
+        {
+          "element": "BUTTON.q-btn.q-btn-item.non-selectable.no-outline.wizard-btn.wizard-btn--primary.q-btn--unelevated.q-btn--rectangle.bg-primary.text-white.disabled.q-btn--wrap",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": "Nextarrow_forward"
+        },
+        {
+          "element": "SPAN.q-focus-helper",
+          "backgroundColor": "rgb(2, 183, 254)",
+          "textContent": ""
+        }
+      ]
+    },
+    {
+      "component": "WizardHelp",
+      "darkThemeApplied": true,
+      "inconsistentElements": []
+    },
+    {
+      "component": "FilterConfig",
+      "darkThemeApplied": true,
+      "inconsistentElements": []
+    },
+    {
+      "component": "Mapping",
+      "darkThemeApplied": true,
+      "inconsistentElements": []
+    },
+    {
+      "component": "Export",
+      "darkThemeApplied": true,
+      "inconsistentElements": []
+    }
+  ],
+  "responsiveDesign": [
+    {
+      "component": "WizardContainer",
+      "tabletScreenshot": "WizardContainer-tablet.png",
+      "issues": []
+    },
+    {
+      "component": "WizardContainer",
+      "mobileScreenshot": "WizardContainer-mobile.png",
+      "issues": []
+    },
+    {
+      "component": "WizardHelp",
+      "tabletScreenshot": "WizardHelp-tablet.png",
+      "issues": []
+    },
+    {
+      "component": "WizardHelp",
+      "mobileScreenshot": "WizardHelp-mobile.png",
+      "issues": []
+    },
+    {
+      "component": "FilterConfig",
+      "tabletScreenshot": "FilterConfig-tablet.png",
+      "issues": []
+    },
+    {
+      "component": "FilterConfig",
+      "mobileScreenshot": "FilterConfig-mobile.png",
+      "issues": []
+    },
+    {
+      "component": "Mapping",
+      "tabletScreenshot": "Mapping-tablet.png",
+      "issues": []
+    },
+    {
+      "component": "Mapping",
+      "mobileScreenshot": "Mapping-mobile.png",
+      "issues": []
+    },
+    {
+      "component": "Export",
+      "tabletScreenshot": "Export-tablet.png",
+      "issues": []
+    },
+    {
+      "component": "Export",
+      "mobileScreenshot": "Export-mobile.png",
+      "issues": []
+    }
+  ],
+  "accessibility": [],
+  "usabilityIssues": []
+}

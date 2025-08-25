@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150" viewBox="0 0 150 150" fill="none">
+  <path d="M120 30H30C27.3478 30 24.8043 31.0536 22.9289 32.9289C21.0536 34.8043 20 37.3478 20 40V110C20 112.652 21.0536 115.196 22.9289 117.071C24.8043 118.946 27.3478 120 30 120H120C122.652 120 125.196 118.946 127.071 117.071C128.946 115.196 130 112.652 130 110V40C130 37.3478 128.946 34.8043 127.071 32.9289C125.196 31.0536 122.652 30 120 30Z" stroke="#A7B6C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 60H105M45 90H105M45 75H65" stroke="#A7B6C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M59 45L45 59L59 73" stroke="#1976D2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -50,14 +50,14 @@ import themeEventBus, { THEME_EVENTS } from './theme-event-bus'
 
 // CSS Variables (dark mode only)
 const CSS_VARIABLES = {
-  '--q-color-text': 'var(--text-color-dark)',
-  '--q-color-text-secondary': 'var(--text-secondary-dark)',
-  '--q-input-bg': 'var(--input-bg-dark)',
-  '--q-input-border': 'var(--input-border-dark)',
-  '--q-card-bg': 'var(--card-bg-dark)',
-  '--q-panel-bg': 'var(--panel-bg-dark)',
-  '--q-border': 'var(--border-dark)',
-  '--q-focus-outline': 'var(--focus-outline-dark)'
+  '--q-color-text': 'var(--text-color-dark, rgba(255, 255, 255, 0.95))',
+  '--q-color-text-secondary': 'var(--text-secondary-dark, rgba(255, 255, 255, 0.85))',
+  '--q-input-bg': 'var(--input-bg-dark, #333)',
+  '--q-input-border': 'var(--input-border-dark, #555)',
+  '--q-card-bg': 'var(--card-bg-dark, #282828)',
+  '--q-panel-bg': 'var(--panel-bg-dark, #2a2a2a)',
+  '--q-border': 'var(--border-dark, #555)',
+  '--q-focus-outline': 'var(--focus-outline-dark, rgba(255, 255, 255, 0.5))'
 }
 
 // No need for media query since we're always in dark mode

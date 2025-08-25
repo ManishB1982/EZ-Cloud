@@ -120,6 +120,58 @@ html {
   }
 }
 
+/* ===== Control Borders ===== */
+// Remove borders from all controls
+button,
+.q-btn,
+.q-field,
+.q-input,
+.q-select,
+.q-checkbox,
+.q-radio,
+.q-toggle,
+.q-slider,
+.q-uploader,
+.q-table,
+input,
+textarea,
+select,
+.q-tab,
+.q-stepper,
+.q-stepper__tab,
+.q-expansion-item {
+  border: none !important;
+}
+
+// Special handling for Quasar field components - remove borders
+.q-field--outlined .q-field__control:before {
+  border: none !important;
+}
+
+.q-field--filled .q-field__control {
+  border: none !important;
+}
+
+// Special handling for cards and panels - remove borders
+.q-card, 
+.q-dialog__inner,
+.q-menu,
+.q-item,
+.q-drawer,
+.q-tabs,
+.q-pagination__content,
+.q-pagination,
+.q-pagination__item,
+.q-carousel,
+.q-carousel__slides,
+.q-tree__node,
+.wizard-container,
+.wizard-sidebar,
+.wizard-controls,
+.step-container {
+  border: none !important;
+}
+
 // Primary button color forcing
 .q-btn.bg-primary,
 .q-badge.bg-primary {
@@ -143,11 +195,26 @@ html {
   input, textarea, select {
     color: var(--text-color-dark);
     background: var(--input-bg-dark);
-    border-color: var(--input-border-dark);
+    border: none;
     
     &:focus {
       outline: var(--focus-outline-dark);
     }
+  }
+  
+  // Controls with no border
+  button,
+  .q-btn,
+  .q-field,
+  .q-input,
+  .q-select,
+  .q-checkbox,
+  .q-radio,
+  .q-toggle,
+  .q-slider,
+  .q-uploader,
+  .q-table {
+    border: none !important;
   }
   
   // Labels

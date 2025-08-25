@@ -27,6 +27,13 @@ The wizard will consist of 7 steps:
 6. Schema Mapping Creation
 7. Review & Export
 
+## Command Execution Protocol - Very Important
+  - For ALL command executions, monitor jobs to completion - NEVER timeout
+  - Check exit status of each command to detect errors
+  - If error occurs, analyze and determine appropriate corrective action
+  - For long-running tasks, provide status updates at regular intervals
+
+
 Design Requirements
 
 Core UX Principles

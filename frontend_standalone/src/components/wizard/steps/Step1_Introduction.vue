@@ -45,9 +45,9 @@
               hint="Enter a name for your new policy"
               outlined
               dense
-              :error="errors.name.length > 0"
+              :error="errors.name.length > 0 && nameFieldTouched"
               :error-message="errors.name[0]"
-              @blur="validateField('name')"
+              @blur="onBlur('name')"
               @input="onFieldChange('name')"
               class="wizard-input"
               maxlength="100"
@@ -235,6 +235,7 @@ export default {
     return {
       existingPolicyFile: null,
       existingPolicyPreview: null,
+      nameFieldTouched: false,
       errors: {
         name: [],
         description: [],
@@ -301,9 +302,6 @@ export default {
   },
 
   mounted () {
-    // Validate on mount if fields have values
-    this.validateAllFields()
-
     // Set focus to first input
     this.$nextTick(() => {
       const firstInput = this.$el.querySelector('input[type="text"]')
@@ -315,6 +313,11 @@ export default {
     ...mapMutations('wizard', ['UPDATE_PROJECT_CONFIG']),
 
     onFieldChange (fieldName) {
+      // Set field as touched if it's the name field
+      if (fieldName === 'name') {
+        this.nameFieldTouched = true
+      }
+
       // Clear errors when user starts typing
       this.errors[fieldName] = []
 
@@ -327,12 +330,21 @@ export default {
       this.$emit('step-valid', this.isStepValid)
     },
 
+    onBlur (fieldName) {
+      // Mark the field as touched when it loses focus
+      if (fieldName === 'name') {
+        this.nameFieldTouched = true
+      }
+      this.validateField(fieldName)
+    },
+
     validateField (fieldName) {
       const value = this.projectConfig[fieldName]?.trim()
       const errors = []
 
       switch (fieldName) {
         case 'name':
+          // Only validate if the field is touched or we're in validation on submit
           if (!value) {
             errors.push('Policy name is required')
           } else if (value.length < 3) {
@@ -351,6 +363,7 @@ export default {
       let isValid = true
 
       if (this.projectConfig.mode === 'create') {
+        // Always perform validation in validateAllFields since it's called for form submission
         if (!this.validateField('name')) {
           isValid = false
         }
@@ -466,6 +479,9 @@ export default {
     },
 
     async proceedToNext () {
+      // Mark name field as touched to show validation errors
+      this.nameFieldTouched = true
+
       // Final validation
       if (!this.validateAllFields()) {
         this.$emit('step-invalid', 'Please fix validation errors before continuing')
@@ -521,7 +537,7 @@ export default {
   margin: 0 0 0.5rem 0;
 
   .dark-theme & {
-    color: var(--q-color-grey-2);
+    color: white;
   }
 }
 
@@ -532,7 +548,7 @@ export default {
   line-height: 1.5;
 
   .dark-theme & {
-    color: var(--q-color-grey-4);
+    color: var(--q-color-grey-2);
   }
 }
 
@@ -577,7 +593,7 @@ export default {
   margin-bottom: 0.5rem;
 
   .dark-theme & {
-    color: var(--q-color-grey-2);
+    color: white;
   }
 }
 
@@ -587,7 +603,7 @@ export default {
   line-height: 1.4;
 
   .dark-theme & {
-    color: var(--q-color-grey-5);
+    color: var(--q-color-grey-3);
   }
 }
 
@@ -613,6 +629,20 @@ export default {
 
   &.q-field--error .q-field__control {
     animation: shake 0.4s ease-in-out;
+  }
+
+  .dark-theme & {
+    .q-field__native, .q-field__input {
+      color: white;
+    }
+
+    .q-field__label {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .q-field__hint {
+      color: rgba(255, 255, 255, 0.7);
+    }
   }
 }
 

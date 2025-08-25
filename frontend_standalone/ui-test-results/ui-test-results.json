@@ -1,0 +1,96 @@
+{
+  "timestamp": "2025-08-21T04:03:29.193Z",
+  "screenshots": [
+    {
+      "viewport": "Desktop",
+      "step": "Introduction",
+      "file": "Desktop-Introduction.png"
+    },
+    {
+      "viewport": "Desktop",
+      "step": "DataUpload",
+      "file": "Desktop-DataUpload.png"
+    },
+    {
+      "viewport": "Desktop",
+      "step": "SchemaConfig",
+      "file": "Desktop-SchemaConfig.png"
+    },
+    {
+      "viewport": "Desktop",
+      "step": "FilterConfig",
+      "file": "Desktop-FilterConfig.png"
+    },
+    {
+      "viewport": "Desktop",
+      "step": "Mapping",
+      "file": "Desktop-Mapping.png"
+    },
+    {
+      "viewport": "Desktop",
+      "step": "Export",
+      "file": "Desktop-Export.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "Introduction",
+      "file": "Tablet-Introduction.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "DataUpload",
+      "file": "Tablet-DataUpload.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "SchemaConfig",
+      "file": "Tablet-SchemaConfig.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "FilterConfig",
+      "file": "Tablet-FilterConfig.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "Mapping",
+      "file": "Tablet-Mapping.png"
+    },
+    {
+      "viewport": "Tablet",
+      "step": "Export",
+      "file": "Tablet-Export.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "Introduction",
+      "file": "Mobile-Introduction.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "DataUpload",
+      "file": "Mobile-DataUpload.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "SchemaConfig",
+      "file": "Mobile-SchemaConfig.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "FilterConfig",
+      "file": "Mobile-FilterConfig.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "Mapping",
+      "file": "Mobile-Mapping.png"
+    },
+    {
+      "viewport": "Mobile",
+      "step": "Export",
+      "file": "Mobile-Export.png"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,5 @@
+{"user_id":101,"username":"alice","email":"alice@example.com","roles":["admin","editor"],"active":true}
+{"product_id":"A1001","name":"Widget","price":19.99,"in_stock":true,"tags":["gadget","sale"]}
+{"order_id":5001,"user_id":101,"items":[{"product_id":"A1001","quantity":2},{"product_id":"B2002","quantity":1}],"total":59.97,"status":"shipped"}
+{"feedback_id":"F123","user":"bob","message":"Great service!","rating":5,"date":"2025-08-22"}
+{"event_id":"EVT-001","type":"login","timestamp":"2025-08-22T15:00:00Z","details":{"user":"alice","ip":"192.168.1.10"}}

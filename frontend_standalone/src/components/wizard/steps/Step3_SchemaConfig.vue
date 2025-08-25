@@ -35,39 +35,25 @@
             </div>
 
             <q-list bordered separator class="json-field-list">
-              <q-item tag="label" v-ripple>
+              <q-item v-if="detectedJsonFields.length === 0" class="text-grey-8">
+                <q-item-section>
+                  No stringified JSON fields detected in your data.
+                  You can manually select string fields from the JSON structure below.
+                </q-item-section>
+              </q-item>
+
+              <q-item
+                tag="label"
+                v-ripple
+                v-for="field in detectedJsonFields"
+                :key="field"
+              >
                 <q-item-section side>
-                  <q-checkbox v-model="selectedJsonFields" val="$.message" />
+                  <q-checkbox v-model="selectedJsonFields" :val="field" />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label>$.message</q-item-label>
+                  <q-item-label>{{ formatFieldPath(field) }}</q-item-label>
                   <q-item-label caption>Contains stringified JSON</q-item-label>
-                </q-item-section>
-                <q-item-section side>
-                  <q-badge color="primary">string</q-badge>
-                </q-item-section>
-              </q-item>
-
-              <q-item tag="label" v-ripple>
-                <q-item-section side>
-                  <q-checkbox v-model="selectedJsonFields" val="$.data.attributes" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>$.data.attributes</q-item-label>
-                  <q-item-label caption>Contains stringified JSON object</q-item-label>
-                </q-item-section>
-                <q-item-section side>
-                  <q-badge color="primary">string</q-badge>
-                </q-item-section>
-              </q-item>
-
-              <q-item tag="label" v-ripple>
-                <q-item-section side>
-                  <q-checkbox v-model="selectedJsonFields" val="$.payload" />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>$.payload</q-item-label>
-                  <q-item-label caption>Contains stringified JSON data</q-item-label>
                 </q-item-section>
                 <q-item-section side>
                   <q-badge color="primary">string</q-badge>
@@ -84,7 +70,7 @@
             <q-list bordered separator>
               <q-item v-for="field in selectedJsonFields" :key="field">
                 <q-item-section>
-                  <q-item-label>{{ field }}</q-item-label>
+                  <q-item-label>{{ formatFieldPath(field) }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
                   <q-btn
@@ -120,102 +106,61 @@
           <div class="json-structure-view">
             <div class="structure-header">
               <h6>JSON Structure</h6>
-              <q-chip color="secondary" text-color="white" icon="info">
-                Check arrays to include
-              </q-chip>
+              <div class="structure-actions">
+                <q-chip color="secondary" text-color="white" icon="info">
+                  Check arrays to include
+                </q-chip>
+                <q-btn-group flat dense class="q-ml-md">
+                  <q-btn
+                    flat
+                    dense
+                    icon="unfold_more"
+                    label="Expand All"
+                    @click="expandAllNodes"
+                    size="sm"
+                  />
+                  <q-btn
+                    flat
+                    dense
+                    icon="unfold_less"
+                    label="Collapse All"
+                    @click="collapseAllNodes"
+                    size="sm"
+                  />
+                </q-btn-group>
+              </div>
             </div>
 
             <div class="json-tree-container">
-              <div class="json-tree">
-                <!-- Always show the static structure instead of the dynamic JsonTreeNode component -->
-                <div>
-                  <div class="tree-node">
-                    <span class="node-key">$</span>
-                    <span class="node-bracket">{</span>
-                  </div>
-
-                  <!-- First level -->
-                  <div class="tree-node indented">
-                    <span class="node-key">departments</span>
-                    <q-checkbox v-model="selectedArrays" val="$.departments" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Second level -->
-                  <div class="tree-node double-indented">
-                    <span class="node-key">teams</span>
-                    <q-checkbox v-model="selectedArrays" val="$.teams" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Third level -->
-                  <div class="tree-node triple-indented">
-                    <span class="node-key">members</span>
-                    <q-checkbox v-model="selectedArrays" val="$.members" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Fourth level -->
-                  <div class="tree-node quadruple-indented">
-                    <span class="node-key">skills</span>
-                    <q-checkbox v-model="selectedArrays" val="$.skills" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Close brackets -->
-                  <div class="tree-node quadruple-indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-                  <div class="tree-node triple-indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-                  <div class="tree-node double-indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-                  <div class="tree-node indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-
-                  <!-- Another array at root level -->
-                  <div class="tree-node indented">
-                    <span class="node-key">projects</span>
-                    <q-checkbox v-model="selectedArrays" val="$.projects" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Second level for projects -->
-                  <div class="tree-node double-indented">
-                    <span class="node-key">phases</span>
-                    <q-checkbox v-model="selectedArrays" val="$.phases" class="inline-checkbox" />
-                    <span class="node-bracket">[</span> <span class="node-type">array</span>
-                  </div>
-
-                  <!-- Close brackets -->
-                  <div class="tree-node double-indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-                  <div class="tree-node indented">
-                    <span class="node-bracket">]</span>
-                  </div>
-
-                  <!-- Root closing -->
-                  <div class="tree-node">
-                    <span class="node-bracket">}</span>
-                  </div>
-                </div>
+              <div v-if="jsonData" class="json-tree">
+                <JsonTreeViewer
+                  :data="jsonData"
+                  :selection-mode="'both'"
+                  :initial-selected-paths="[...selectedJsonFields, ...selectedArrays]"
+                  @toggle-node="toggleNode"
+                  @select-field="onFieldSelect"
+                />
+              </div>
+              <div v-else class="json-tree-empty">
+                <q-icon name="error_outline" size="24px" class="q-mr-sm text-warning" />
+                No JSON structure available. Please return to the Data Upload step and provide valid JSON data.
               </div>
             </div>
           </div>
 
-          <div class="selected-arrays" v-if="selectedArrays.length > 0">
+          <div class="selected-arrays">
             <div class="selection-header q-mt-md">
               <h6>Selected Arrays for Fanout ({{ selectedArrays.length }})</h6>
             </div>
 
-            <q-list bordered separator>
+            <div v-if="selectedArrays.length === 0" class="text-grey-6 q-pa-md text-center">
+              No arrays selected. Select arrays from the JSON structure above to enable fanout processing.
+            </div>
+
+            <q-list bordered separator v-else>
               <q-item v-for="array in selectedArrays" :key="array">
                 <q-item-section>
-                  <q-item-label>{{ array }}</q-item-label>
+                  <q-item-label>{{ formatFieldPath(array) }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
                   <q-btn
@@ -259,26 +204,54 @@
 
 <script>
 import { mapGetters, mapState } from 'vuex'
+import JsonTreeViewer from '../JsonTreeViewer.vue'
 
 export default {
   name: 'Step3_SchemaConfig',
 
-  components: {}, // Removed JsonTreeNode component
+  components: {
+    JsonTreeViewer
+  },
 
   data () {
     return {
       selectedJsonFields: [],
-      selectedArrays: []
+      selectedArrays: [],
+      expandedNodes: new Set()
     }
   },
 
   computed: {
-    ...mapState('wizard', ['sampleData']),
-    ...mapGetters('wizard', ['getParsedDataStructure'])
-    // Removed jsonData computed property as we're using static structure
+    ...mapState('wizard', ['sampleData', 'schemaRules']),
+    ...mapGetters('wizard', ['getParsedDataStructure', 'getDetectedJsonFields']),
+
+    jsonData () {
+      // Directly access the dataStructure property from the sampleData state
+      // This ensures we get the actual JSON data structure from Step2
+      return this.sampleData?.dataStructure || null
+    },
+
+    detectedJsonFields () {
+      // Use the getter function to access the detected JSON fields
+      // This ensures we get all fields that were detected in Step2
+      return this.getDetectedJsonFields || this.schemaRules?.detectedStringifiedJson || []
+    }
   },
 
   methods: {
+    // Format field paths for display in a more readable way
+    formatFieldPath (path) {
+      if (!path) return path
+
+      // Convert array notation like "[0].json_string" to "json_string (in array)"
+      if (path.match(/^\[\d+\]\.\w+/)) {
+        const fieldName = path.split('.')[1]
+        return `${fieldName} (in array)`
+      }
+
+      return path
+    },
+
     proceedToNext () {
       // Update Vuex store with schema configuration
       this.$store.commit('wizard/UPDATE_SCHEMA_RULES', {
@@ -302,18 +275,160 @@ export default {
       if (index !== -1) {
         this.selectedArrays.splice(index, 1)
       }
-    }
+    },
 
-    // No longer need toggleArraySelection method as we're directly using v-model with q-checkbox
+    toggleNode (path) {
+      if (this.expandedNodes.has(path)) {
+        this.expandedNodes.delete(path)
+      } else {
+        this.expandedNodes.add(path)
+      }
+    },
+
+    onFieldSelect (path, node) {
+      console.log('Field selected:', path, node)
+
+      // Determine the type of selection based on node info
+      const selectionType = node.type || (typeof node === 'string' ? node : 'unknown')
+
+      // Handle array selection
+      if (selectionType === 'array' || (node.isArray && selectionType === 'array')) {
+        if (this.selectedArrays.includes(path)) {
+          console.log(`Removing array path: ${path}`)
+          this.removeArray(path)
+        } else {
+          console.log(`Adding array path: ${path}`)
+          this.selectedArrays.push(path)
+        }
+        console.log('Current selectedArrays:', this.selectedArrays)
+      } else if (selectionType === 'json' || node.isPotentialJson) { // Handle JSON string selection
+        if (this.selectedJsonFields.includes(path)) {
+          console.log(`Removing JSON field: ${path}`)
+          this.removeField(path)
+        } else {
+          console.log(`Adding JSON field: ${path}`)
+          this.selectedJsonFields.push(path)
+        }
+        console.log('Current selectedJsonFields:', this.selectedJsonFields)
+      }
+
+      // Force component update to reflect changes in the tree view
+      this.$nextTick(() => {
+        this.$forceUpdate()
+      })
+    },
+
+    expandAllNodes () {
+      if (this.jsonData) {
+        const paths = this.getAllNodePaths(this.jsonData)
+        this.expandedNodes = new Set(paths)
+      }
+    },
+
+    collapseAllNodes () {
+      this.expandedNodes.clear()
+    },
+
+    getAllNodePaths (node, path = '') {
+      let paths = []
+
+      if (node.path) {
+        paths.push(node.path)
+      }
+
+      if (node.children && Array.isArray(node.children)) {
+        node.children.forEach(child => {
+          paths = paths.concat(this.getAllNodePaths(child))
+        })
+      }
+
+      return paths
+    }
   },
 
   created () {
     // Initialize from store state if available
     const storeSchemaRules = this.$store.state.wizard?.schemaRules
     if (storeSchemaRules) {
-      this.selectedJsonFields = [...storeSchemaRules.convertToJson]
-      this.selectedArrays = [...storeSchemaRules.fanout]
+      // Make sure we have arrays even if the data is null
+      const convertToJson = Array.isArray(storeSchemaRules.convertToJson) ? storeSchemaRules.convertToJson : []
+      const fanout = Array.isArray(storeSchemaRules.fanout) ? storeSchemaRules.fanout : []
+
+      this.selectedJsonFields = [...convertToJson]
+      this.selectedArrays = [...fanout]
+
+      console.log('Schema rules loaded:', {
+        convertToJson: this.selectedJsonFields,
+        fanout: this.selectedArrays
+      })
     }
+
+    // Check if we have data structure from Step2
+    const sampleData = this.$store.state.wizard?.sampleData
+    if (sampleData && !sampleData.dataStructure && sampleData.parsedData) {
+      // If we don't have a data structure but we do have parsed data,
+      // it means the data structure wasn't properly generated
+      console.warn('Data structure not found but parsed data exists. Attempting to analyze structure...')
+
+      // Use the store action to analyze the data
+      this.$store.dispatch('wizard/processSampleData', {
+        rawData: sampleData.rawData,
+        inputMethod: sampleData.inputMethod
+      })
+    }
+  },
+
+  mounted () {
+    // Auto-expand root node if data structure exists
+    if (this.jsonData && this.jsonData.path) {
+      this.expandedNodes.add('root')
+
+      // If there are only a few child nodes, expand them too
+      if (this.jsonData.children && this.jsonData.children.length <= 5) {
+        this.jsonData.children.forEach(child => {
+          if (child.path) {
+            this.expandedNodes.add(child.path)
+          }
+        })
+      }
+
+      // Auto-expand array paths to make them more visible
+      this.getDetectedJsonFields.forEach(path => {
+        const parts = path.split('.')
+        let currentPath = ''
+
+        // Expand each parent path leading to the JSON field
+        parts.forEach((part, index) => {
+          currentPath = index === 0 ? part : `${currentPath}.${part}`
+          this.expandedNodes.add(currentPath)
+        })
+      })
+    } else if (this.sampleData && this.sampleData.dataStructure) {
+      // If data structure exists in store but not properly loaded in component
+      console.log('Data structure found in store but not loaded in component. Forcing reactivity update.')
+      this.$nextTick(() => {
+        // Force a reactivity update to ensure the data is properly bound
+        if (this.sampleData.dataStructure?.path) {
+          this.expandedNodes.add(this.sampleData.dataStructure.path)
+        }
+      })
+    }
+
+    // If there are detected JSON fields, auto-select them
+    if (this.detectedJsonFields && this.detectedJsonFields.length > 0) {
+      // Only auto-select if nothing is already selected
+      if (this.selectedJsonFields.length === 0) {
+        this.selectedJsonFields = [...this.detectedJsonFields]
+      }
+    }
+
+    // Set a small delay to check data and force refresh if needed
+    setTimeout(() => {
+      if (!this.jsonData && this.sampleData?.dataStructure) {
+        console.log('Forcing component refresh to load data structure')
+        this.$forceUpdate()
+      }
+    }, 500)
   }
 }
 </script>
@@ -407,7 +522,7 @@ export default {
 }
 
 .json-structure-view {
-  border: 1px solid var(--q-color-grey-3);
+  border: none;
   border-radius: 8px;
   background-color: var(--q-color-grey-1);
   padding: 1rem;
@@ -424,11 +539,17 @@ export default {
     font-size: 1.1rem;
     color: var(--q-color-grey-8);
   }
+
+  .structure-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
 }
 
 .json-tree-container {
   background-color: white;
-  border: 1px solid var(--q-color-grey-3);
+  border: none;
   border-radius: 6px;
   padding: 1rem;
   max-height: 400px;
@@ -438,6 +559,16 @@ export default {
 
 .json-tree {
   line-height: 1.6;
+}
+
+.json-tree-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--q-color-grey-7);
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .tree-node {

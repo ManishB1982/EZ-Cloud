@@ -12,7 +12,10 @@
   "private": true,
   "scripts": {
     "lint": "eslint --ext .js,.vue ./",
-    "test": "echo \"No test specified\" && exit 0",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "test:report": "playwright show-report",
     "dev": "quasar dev",
     "build": "quasar build",
     "dev_win_prep": "$env:NODE_OPTIONS=--openssl-legacy-provider",
@@ -30,6 +33,7 @@
     "jwt-decode": "^3.1.2",
     "marked": "^4.0.18",
     "node-html-markdown": "^1.2.0",
+    "puppeteer": "^24.17.0",
     "quasar": "^1.19.4",
     "socket.io-client": "^4.5.1",
     "vue-i18n": "^8.26.1",
@@ -38,6 +42,7 @@
   "devDependencies": {
     "@babel/plugin-proposal-optional-chaining": "^7.21.0",
     "@babel/plugin-transform-optional-chaining": "^7.27.1",
+    "@playwright/test": "^1.55.0",
     "@quasar/app": "^2.2.10",
     "@quasar/quasar-app-extension-qmarkdown": "^1.4.3",
     "babel-eslint": "^10.0.1",
