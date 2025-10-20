@@ -21,6 +21,8 @@
       <!-- Node key and value display -->
       <template v-if="isRoot">
         <span class="node-key root-node">{{ getNodeType(node) }}</span>
+        <q-badge v-if="isArray" color="primary" class="q-ml-xs">Array ({{ node.length }} items)</q-badge>
+        <q-badge v-else-if="isObject" color="secondary" class="q-ml-xs">Object ({{ Object.keys(node).length }} properties)</q-badge>
       </template>
       <template v-else-if="isArrayItem">
         <span class="node-array-index">[{{ arrayIndex }}]</span>
@@ -197,11 +199,21 @@ export default defineComponent({
     const selectionMode = inject('selectionMode', 'both')
 
     // Computed properties for node type detection
-    const isObject = computed(() =>
-      typeof props.node === 'object' &&
-      props.node !== null &&
-      !Array.isArray(props.node)
-    )
+    const isObject = computed(() => {
+      if (typeof props.node !== 'object' || props.node === null) {
+        return false
+      }
+
+      // Check if this is a metadata object with type/children/path structure
+      if (props.node && typeof props.node === 'object' && !Array.isArray(props.node) &&
+          props.node.type && props.node.children && (props.node.path || props.node.key)) {
+        console.warn('Detected metadata object in JsonTreeNode', props.node)
+        // This is likely a metadata object, not the actual data
+        return false
+      }
+
+      return !Array.isArray(props.node)
+    })
 
     const isArray = computed(() => Array.isArray(props.node))
     const isArrayItem = computed(() => Boolean(props.path && props.path.match(/\[\d+\]$/)))
@@ -340,6 +352,8 @@ export default defineComponent({
         path: props.path
       }
       console.log(`Selecting field: ${props.path}, type: ${type}`, nodeInfo)
+
+      // Emit both events for compatibility
       emit('select-field', props.path, nodeInfo)
     }
 

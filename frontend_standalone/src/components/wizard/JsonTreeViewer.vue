@@ -3,6 +3,10 @@
     <div v-if="!data || Object.keys(data).length === 0" class="text-grey q-pa-md">
       No data to display
     </div>
+    <div v-else-if="isMetadataObject" class="text-negative q-pa-md">
+      <q-icon name="error" size="24px" class="q-mr-sm" />
+      Error: Received metadata object instead of JSON data. Please check console for details.
+    </div>
     <div v-else class="tree-container">
       <div class="json-tree">
         <json-tree-node
@@ -16,6 +20,7 @@
           @toggle-node="toggleNode"
           @select-field="selectField"
         />
+        <!-- No debug info needed here -->
       </div>
     </div>
   </div>
@@ -59,7 +64,7 @@ export default defineComponent({
     }
   },
 
-  emits: ['update:selected', 'node-toggled', 'field-selected'],
+  emits: ['update:selected', 'node-toggled', 'field-selected', 'select-field'],
 
   setup (props, { emit }) {
     // Track expanded nodes
@@ -71,10 +76,61 @@ export default defineComponent({
     // Track parsed JSON strings
     const parsedJsonFields = ref(new Map())
 
+    // Check if we received a metadata object instead of raw JSON
+    const isMetadataObject = computed(() => {
+      const data = props.data
+      if (!data || typeof data !== 'object') return false
+
+      // Check for typical metadata structure patterns
+      // More robust check for metadata objects - must have type, children, and either path or key properties
+      const hasMetadataStructure = typeof data === 'object' &&
+                                 !Array.isArray(data) &&
+                                 data.type &&
+                                 data.children &&
+                                 (data.path || data.key)
+
+      if (hasMetadataStructure) {
+        console.error('JsonTreeViewer received metadata object instead of raw JSON', data)
+      }
+
+      return hasMetadataStructure
+    })
+
     // Processed data with parsed JSON
     const processedData = computed(() => {
+      // Check if the input data is valid
+      if (!props.data) {
+        console.warn('Empty data provided to JsonTreeViewer')
+        return {}
+      }
+
+      // Handle different types of data
+      const dataToProcess = props.data
+
+      // Check if we got a metadata object instead of raw JSON
+      if (isMetadataObject.value) {
+        console.warn('Received metadata object instead of raw JSON in JsonTreeViewer', props.data)
+
+        // Return a simple structure rather than trying to process the metadata
+        return { error: 'Invalid data format. Please check the console for details.' }
+      }
+
+      // Handle primitive types (convert to object representation)
+      if (typeof dataToProcess !== 'object' || dataToProcess === null) {
+        console.warn('Non-object data provided to JsonTreeViewer:', dataToProcess)
+        return { value: dataToProcess }
+      }
+
       // Start with a deep copy of the original data
-      let processed = JSON.parse(JSON.stringify(props.data))
+      let processed
+      try {
+        processed = JSON.parse(JSON.stringify(dataToProcess))
+      } catch (e) {
+        console.error('Error cloning data for JsonTreeViewer:', e)
+        return { error: 'Could not process data structure' }
+      }
+
+      console.log('JsonTreeViewer processedData input:', dataToProcess)
 
       // Apply all JSON parsing based on selected fields
       selectedPaths.value.forEach(path => {
@@ -94,6 +150,8 @@ export default defineComponent({
           }
         }
       })
+
+      console.log('JsonTreeViewer processedData output:', processed)
       return processed
     })
 
@@ -104,6 +162,13 @@ export default defineComponent({
 
       const traverse = (obj, path = '', normalizedPath = '') => {
         if (obj === null || obj === undefined) return
+
+        // Skip metadata objects with type/children structure
+        if (typeof obj === 'object' && obj !== null && !Array.isArray(obj) &&
+            obj.type && obj.children && (obj.path || obj.key)) {
+          console.warn('Skipping metadata object in arrayPaths:', obj)
+          return
+        }
 
         // Use normalized path for uniqueness checks
         const pathForCheck = normalizedPath || path
@@ -173,6 +238,13 @@ export default defineComponent({
 
       const traverse = (obj, path = '', normalizedPath = '') => {
         if (obj === null || obj === undefined) return
+
+        // Skip metadata objects with type/children structure
+        if (typeof obj === 'object' && obj !== null && !Array.isArray(obj) &&
+            obj.type && obj.children && (obj.path || obj.key)) {
+          console.warn('Skipping metadata object in potentialJsonPaths:', obj)
+          return
+        }
 
         // Use normalized path for uniqueness checks
         // const pathForCheck = normalizedPath || path // Currently unused
@@ -260,16 +332,25 @@ export default defineComponent({
     const getFieldValueByPath = (obj, path) => {
       if (!obj || !path || path === 'root') return obj
 
-      // Handle array indices in path
-      const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
-      let current = obj
+      try {
+        // Handle array indices in path
+        const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
+        let current = obj
 
-      for (const part of parts) {
-        if (!current || typeof current !== 'object') return undefined
-        current = current[part]
+        for (const part of parts) {
+          if (current === undefined || current === null) return undefined
+          if (typeof current !== 'object') return undefined
+
+          // Handle numeric indices properly
+          const index = /^\d+$/.test(part) ? parseInt(part) : part
+          current = current[index]
+        }
+
+        return current
+      } catch (e) {
+        console.error(`Error getting value at path '${path}':`, e)
+        return undefined
       }
-
-      return current
     }
 
     /**
@@ -280,38 +361,55 @@ export default defineComponent({
         return value // Replace the entire object
       }
 
-      // Create a deep copy first
-      const result = JSON.parse(JSON.stringify(obj))
+      try {
+        // Create a deep copy first
+        const result = JSON.parse(JSON.stringify(obj))
 
-      // Handle array indices in path
-      const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
-      const lastPart = parts.pop()
+        // Handle array indices in path
+        const parts = path.replace(/\[(\d+)\]/g, '.$1').split('.')
+        const lastPart = parts.pop()
 
-      // Navigate to the parent object
-      let current = result
-      for (const part of parts) {
-        if (!current[part]) {
-          // Create missing objects/arrays in the path
-          const nextPart = parts[parts.indexOf(part) + 1]
-          current[part] = /^\d+$/.test(nextPart) ? [] : {}
+        // Navigate to the parent object
+        let current = result
+        for (const part of parts) {
+          // Handle numeric indices properly
+          const index = /^\d+$/.test(part) ? parseInt(part) : part
+
+          if (current[index] === undefined) {
+            // Create missing objects/arrays in the path
+            const nextPartRaw = parts[parts.indexOf(part) + 1] || lastPart
+            const isNextNumeric = /^\d+$/.test(nextPartRaw)
+            current[index] = isNextNumeric ? [] : {}
+          }
+          current = current[index]
         }
-        current = current[part]
-      }
 
-      // Set the value
-      current[lastPart] = value
-      return result
+        // Set the value - handle numeric indices for the last part too
+        const finalIndex = /^\d+$/.test(lastPart) ? parseInt(lastPart) : lastPart
+        current[finalIndex] = value
+        return result
+      } catch (e) {
+        console.error(`Error setting value at path '${path}':`, e)
+        return obj // Return original object unchanged on error
+      }
     }
 
     // Select/deselect a field
     const selectField = (path, type) => {
-      const index = selectedPaths.value.findIndex(p => p === path)
+      // Handle both formats - object with type property and direct type string
+      const typeValue = typeof type === 'object' ? type.type : type
+      const nodePath = typeof type === 'object' ? path : path
+      const nodeInfo = typeof type === 'object' ? type : { type: type }
+
+      console.log('JsonTreeViewer selectField:', nodePath, nodeInfo)
+
+      const index = selectedPaths.value.findIndex(p => p === nodePath)
       let existingPathIndex = -1 // Initialize existingPathIndex with a default value
 
       // Check if the selection mode matches the field type
       const isValidSelection = (
-        (props.selectionMode === 'array' && type === 'array') ||
-        (props.selectionMode === 'json' && type === 'json') ||
+        (props.selectionMode === 'array' && typeValue === 'array') ||
+        (props.selectionMode === 'json' && typeValue === 'json') ||
         (props.selectionMode === 'both')
       )
 
@@ -320,10 +418,9 @@ export default defineComponent({
       }
 
       // Check if we're dealing with an array item path like [0].field_name
-      // const normalizedPath = path // Currently unused
-      if (path && path.match(/^\[\d+\]\.\w+/)) {
-        const fieldName = path.split('.')[1]
-        console.log(`Selected array item field: ${path}, field name: ${fieldName}`)
+      if (nodePath && nodePath.match(/^\[\d+\]\.\w+/)) {
+        const fieldName = nodePath.split('.')[1]
+        console.log(`Selected array item field: ${nodePath}, field name: ${fieldName}`)
 
         // Check if another array item with the same field is already selected
         // and use that existing selection rather than adding a duplicate
@@ -337,28 +434,28 @@ export default defineComponent({
           // This ensures we don't add duplicates but still track the selection
           console.log(`Using existing selection: ${selectedPaths.value[existingPathIndex]}`)
           path = selectedPaths.value[existingPathIndex]
-          // Don't reassign to const variable 'index'
-          // Using existingPathIndex directly in the conditions below
         }
       }
 
       // Check which index to use - either the original one or existingPathIndex if applicable
-      const effectiveIndex = (path.match(/^\[\d+\]\.\w+/) && existingPathIndex >= 0 && index < 0) ? existingPathIndex : index
+      const effectiveIndex = (nodePath.match(/^\[\d+\]\.\w+/) && existingPathIndex >= 0 && index < 0) ? existingPathIndex : index
 
       if (effectiveIndex >= 0) {
         // Deselect
         selectedPaths.value.splice(effectiveIndex, 1)
       } else {
         // Select
-        selectedPaths.value.push(path)
+        selectedPaths.value.push(nodePath)
       }
 
+      // Emit events for different handlers
       emit('update:selected', [...selectedPaths.value])
       emit('field-selected', {
-        path,
+        path: nodePath,
         selected: index < 0,
-        type
+        type: typeValue
       })
+      emit('select-field', nodePath, nodeInfo)
     }
 
     // Watch for changes in initial selected paths
@@ -374,7 +471,8 @@ export default defineComponent({
       processedData,
       parsedJsonFields,
       toggleNode,
-      selectField
+      selectField,
+      isMetadataObject
     }
   }
 })

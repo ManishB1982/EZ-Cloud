@@ -98,7 +98,7 @@
             Array Fanout Processing
           </div>
           <p class="card-description">
-            Select JSON array elements that should be processed individually.
+            Select JSON array elements that should be processed individually. Each selected array will create separate events for each array element.
           </p>
         </q-card-section>
 
@@ -127,18 +127,32 @@
                     @click="collapseAllNodes"
                     size="sm"
                   />
+                  <q-btn
+                    flat
+                    dense
+                    icon="refresh"
+                    label="Reset View"
+                    @click="resetJsonView"
+                    size="sm"
+                    color="primary"
+                  />
                 </q-btn-group>
               </div>
             </div>
 
             <div class="json-tree-container">
+              <div v-if="jsonData" class="json-tree-header q-mb-sm">
+                <q-icon name="info" size="16px" color="info" class="q-mr-sm" />
+                <span class="text-caption">Click on array elements to select them for processing. Arrays are indicated with <q-badge color="blue" class="q-mx-xs">Array Path</q-badge> label.</span>
+              </div>
               <div v-if="jsonData" class="json-tree">
                 <JsonTreeViewer
-                  :data="jsonData"
+                  :data="getFanoutJsonData"
                   :selection-mode="'both'"
                   :initial-selected-paths="[...selectedJsonFields, ...selectedArrays]"
                   @toggle-node="toggleNode"
                   @select-field="onFieldSelect"
+                  @field-selected="onFieldSelect"
                 />
               </div>
               <div v-else class="json-tree-empty">
@@ -226,16 +240,161 @@ export default {
     ...mapGetters('wizard', ['getParsedDataStructure', 'getDetectedJsonFields']),
 
     jsonData () {
-      // Directly access the dataStructure property from the sampleData state
-      // This ensures we get the actual JSON data structure from Step2
-      return this.sampleData?.dataStructure || null
+      // Ensure we always return a parsed array/object from data.json
+      const ds = this.sampleData?.dataStructure
+      if (Array.isArray(ds) || (ds && typeof ds === 'object')) {
+        // Check if this is a metadata object with type/children properties
+        if (typeof ds === 'object' && !Array.isArray(ds) && ds.type && ds.children) {
+          console.warn('dataStructure appears to be a metadata object:', ds)
+
+          // Try to get raw data from parsedData in the store
+          if (this.sampleData?.parsedData) {
+            try {
+              const parsedData = this.sampleData.parsedData
+              const data = typeof parsedData === 'string' ? JSON.parse(parsedData) : parsedData
+              console.log('Using parsedData instead of metadata object:', data)
+              return data
+            } catch (e) {
+              console.error('Error parsing data:', e)
+            }
+          }
+        }
+        return ds
+      }
+      if (typeof ds === 'string') {
+        try {
+          const parsed = JSON.parse(ds)
+          return parsed
+        } catch {
+          return null
+        }
+      }
+      return null
     },
 
     detectedJsonFields () {
-      // Use the getter function to access the detected JSON fields
-      // This ensures we get all fields that were detected in Step2
       return this.getDetectedJsonFields || this.schemaRules?.detectedStringifiedJson || []
+    },
+
+    getFanoutJsonData () {
+      // Deep clone to avoid mutating original data
+      if (!this.jsonData) {
+        console.warn('jsonData is null or undefined')
+        // Return a sample structure to help debug
+        return [
+          {
+            event: {
+              id: 'sample-123',
+              timestamp: '2023-01-01T12:00:00Z',
+              data: {
+                message: 'Sample log event',
+                severity: 'info'
+              },
+              metadata: [
+                { key: 'source', value: 'application' },
+                { key: 'host', value: 'server-01' }
+              ]
+            }
+          }
+        ]
+      }
+
+      // Log the input structure to help debug
+      console.log('getFanoutJsonData input:', this.jsonData)
+
+      // Ensure we're working with the actual JSON data
+      let rawData = this.jsonData
+
+      // Check if jsonData is already a metadata structure with type/children/path
+      // This would indicate we're getting a pre-processed structure rather than raw JSON
+      if (typeof rawData === 'object' && rawData !== null && !Array.isArray(rawData) &&
+          rawData.type && rawData.children && (rawData.path || rawData.key)) {
+        console.warn('Detected metadata object structure instead of raw JSON:', rawData)
+
+        // Get the actual data from Vuex store instead
+        const storeData = this.$store.state.wizard?.sampleData?.dataStructure
+        if (storeData && (Array.isArray(storeData) || (typeof storeData === 'object' && storeData !== null))) {
+          // Use the data structure from the store if available
+          console.log('Using dataStructure from store instead:', storeData)
+          rawData = storeData
+        } else if (this.$store.state.wizard?.sampleData?.parsedData) {
+          // If no dataStructure, try using parsedData
+          try {
+            const parsedData = this.$store.state.wizard.sampleData.parsedData
+            console.log('Using parsedData from store instead:', parsedData)
+            rawData = typeof parsedData === 'string' ? JSON.parse(parsedData) : parsedData
+          } catch (e) {
+            console.error('Error parsing data from store:', e)
+          }
+        } else {
+          // Extract useful data from the metadata if possible
+          const extractedData = {}
+          if (Array.isArray(rawData.children)) {
+            rawData.children.forEach(child => {
+              if (child && child.key) {
+                extractedData[child.key] = child.value !== undefined ? child.value : child
+              }
+            })
+          }
+
+          // If we have extracted data, use it
+          if (Object.keys(extractedData).length > 0) {
+            rawData = extractedData
+            console.log('Using extracted data from metadata:', rawData)
+          } else {
+            // Create a sample structure that shows arrays for fanout
+            rawData = [
+              {
+                event: {
+                  id: 'sample-123',
+                  timestamp: '2023-01-01T12:00:00Z',
+                  data: {
+                    message: 'Sample log event',
+                    severity: 'info'
+                  },
+                  metadata: [
+                    { key: 'source', value: 'application' },
+                    { key: 'host', value: 'server-01' }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+
+      // Make a deep clone of the data
+      const data = JSON.parse(JSON.stringify(rawData))
+
+      // Recursively parse stringified JSON fields if selected
+      const parseStringifiedJson = (obj, path = '') => {
+        if (Array.isArray(obj)) {
+          return obj.map((item, idx) => parseStringifiedJson(item, `${path}[${idx}]`))
+        } else if (obj && typeof obj === 'object') {
+          for (const key of Object.keys(obj)) {
+            const currentPath = path ? `${path}.${key}` : key
+            if (
+              this.selectedJsonFields.includes(currentPath) &&
+              typeof obj[key] === 'string'
+            ) {
+              try {
+                obj[key] = JSON.parse(obj[key])
+              } catch (e) {
+                // Ignore parse errors
+              }
+            }
+            obj[key] = parseStringifiedJson(obj[key], currentPath)
+          }
+        }
+        return obj
+      }
+
+      const result = parseStringifiedJson(data)
+      console.log('getFanoutJsonData result:', result)
+      return result
     }
+
+    // Removed getFanoutJsonTree as it's not needed and may be causing confusion
   },
 
   methods: {
@@ -288,11 +447,45 @@ export default {
     onFieldSelect (path, node) {
       console.log('Field selected:', path, node)
 
-      // Determine the type of selection based on node info
-      const selectionType = node.type || (typeof node === 'string' ? node : 'unknown')
+      // Handle case where node is directly passed or from field-selected event
+      let selectionType, isArrayNode, isPotentialJsonNode
+
+      if (typeof node === 'object' && node !== null) {
+        // If node is an object with type property (from JsonTreeNode)
+        selectionType = node.type || 'unknown'
+        isArrayNode = node.isArray || selectionType === 'array'
+        isPotentialJsonNode = node.isPotentialJson || selectionType === 'json'
+
+        // Check if this is a metadata object (has type, key, children properties)
+        if (node.type && node.children && !isArrayNode && !isPotentialJsonNode) {
+          console.warn('Detected metadata object in onFieldSelect, attempting to handle', node)
+
+          // Try to infer the correct type from the metadata structure
+          if (node.type === 'array' || (Array.isArray(node.children) && node.children.length > 0)) {
+            isArrayNode = true
+            console.log('Inferred array type from metadata object')
+          } else if (typeof node.value === 'string' &&
+                    (node.value.startsWith('{') || node.value.startsWith('[')) &&
+                    (node.value.endsWith('}') || node.value.endsWith(']'))) {
+            isPotentialJsonNode = true
+            console.log('Inferred JSON type from metadata object')
+          }
+        }
+      } else if (typeof node === 'string') {
+        // If node is a string (direct type)
+        selectionType = node
+        isArrayNode = node === 'array'
+        isPotentialJsonNode = node === 'json'
+      } else if (path && path.selected !== undefined) {
+        // Handle event object format from field-selected event
+        selectionType = path.type
+        path = path.path
+        isArrayNode = selectionType === 'array'
+        isPotentialJsonNode = selectionType === 'json'
+      }
 
       // Handle array selection
-      if (selectionType === 'array' || (node.isArray && selectionType === 'array')) {
+      if (selectionType === 'array' || isArrayNode) {
         if (this.selectedArrays.includes(path)) {
           console.log(`Removing array path: ${path}`)
           this.removeArray(path)
@@ -301,7 +494,7 @@ export default {
           this.selectedArrays.push(path)
         }
         console.log('Current selectedArrays:', this.selectedArrays)
-      } else if (selectionType === 'json' || node.isPotentialJson) { // Handle JSON string selection
+      } else if (selectionType === 'json' || isPotentialJsonNode) { // Handle JSON string selection
         if (this.selectedJsonFields.includes(path)) {
           console.log(`Removing JSON field: ${path}`)
           this.removeField(path)
@@ -321,7 +514,10 @@ export default {
     expandAllNodes () {
       if (this.jsonData) {
         const paths = this.getAllNodePaths(this.jsonData)
+        console.log('Expanding all nodes:', paths)
         this.expandedNodes = new Set(paths)
+        // Add a special root node path
+        this.expandedNodes.add('root')
       }
     },
 
@@ -329,17 +525,56 @@ export default {
       this.expandedNodes.clear()
     },
 
+    resetJsonView () {
+      // Clear and initialize essential nodes
+      this.expandedNodes.clear()
+      this.expandedNodes.add('root')
+
+      // Force reload of the JSON data structure
+      this.$nextTick(() => {
+        console.log('Resetting JSON view with fresh data')
+        // Force component refresh
+        this.$forceUpdate()
+      })
+    },
+
     getAllNodePaths (node, path = '') {
       let paths = []
 
-      if (node.path) {
-        paths.push(node.path)
+      // Handle the metadata structure with path/children properties
+      if (node && typeof node === 'object') {
+        if (node.path) {
+          paths.push(node.path)
+        }
+
+        if (node.children && Array.isArray(node.children)) {
+          node.children.forEach(child => {
+            paths = paths.concat(this.getAllNodePaths(child))
+          })
+          return paths
+        }
       }
 
-      if (node.children && Array.isArray(node.children)) {
-        node.children.forEach(child => {
-          paths = paths.concat(this.getAllNodePaths(child))
-        })
+      // Handle regular objects and arrays
+      if (Array.isArray(node)) {
+        // For arrays, process first few elements to avoid processing everything
+        const maxItems = Math.min(node.length, 5)
+        for (let i = 0; i < maxItems; i++) {
+          const childPath = path ? `${path}[${i}]` : `[${i}]`
+          paths.push(childPath)
+          if (typeof node[i] === 'object' && node[i] !== null) {
+            paths = paths.concat(this.getAllNodePaths(node[i], childPath))
+          }
+        }
+      } else if (node && typeof node === 'object' && node !== null) {
+        // For objects, process each property
+        for (const key in node) {
+          const childPath = path ? `${path}.${key}` : key
+          paths.push(childPath)
+          if (typeof node[key] === 'object' && node[key] !== null) {
+            paths = paths.concat(this.getAllNodePaths(node[key], childPath))
+          }
+        }
       }
 
       return paths
@@ -379,20 +614,51 @@ export default {
   },
 
   mounted () {
-    // Auto-expand root node if data structure exists
-    if (this.jsonData && this.jsonData.path) {
-      this.expandedNodes.add('root')
+    // Always expand the root node by default
+    this.expandedNodes.add('root')
 
-      // If there are only a few child nodes, expand them too
-      if (this.jsonData.children && this.jsonData.children.length <= 5) {
-        this.jsonData.children.forEach(child => {
-          if (child.path) {
-            this.expandedNodes.add(child.path)
+    // Auto-expand array paths to make them more visible
+    if (this.jsonData) {
+      console.log('JSON data loaded, expanding nodes')
+
+      // Auto-expand first level nodes for better visibility
+      if (typeof this.jsonData === 'object' && this.jsonData !== null) {
+        if (Array.isArray(this.jsonData)) {
+          // If it's an array, expand first few items
+          const maxItems = Math.min(3, this.jsonData.length)
+          for (let i = 0; i < maxItems; i++) {
+            this.expandedNodes.add(`root[${i}]`)
+
+            // If the item is an object, expand its properties too
+            if (typeof this.jsonData[i] === 'object' && this.jsonData[i] !== null) {
+              const itemKeys = Object.keys(this.jsonData[i]).slice(0, 3)
+              itemKeys.forEach(key => {
+                this.expandedNodes.add(`root[${i}].${key}`)
+              })
+            }
           }
-        })
-      }
+        } else {
+          // If it's an object, expand its first level properties
+          const keys = Object.keys(this.jsonData).slice(0, 5)
+          keys.forEach(key => {
+            this.expandedNodes.add(`root.${key}`)
 
-      // Auto-expand array paths to make them more visible
+            // If the property is an array, expand its first item
+            if (Array.isArray(this.jsonData[key]) && this.jsonData[key].length > 0) {
+              this.expandedNodes.add(`root.${key}[0]`)
+            } else if (typeof this.jsonData[key] === 'object' && this.jsonData[key] !== null) { // If the property is an object, expand it
+              const subKeys = Object.keys(this.jsonData[key]).slice(0, 2)
+              subKeys.forEach(subKey => {
+                this.expandedNodes.add(`root.${key}.${subKey}`)
+              })
+            }
+          })
+        }
+      }
+    }
+
+    // Auto-expand paths to detected JSON fields
+    if (this.getDetectedJsonFields) {
       this.getDetectedJsonFields.forEach(path => {
         const parts = path.split('.')
         let currentPath = ''
@@ -403,14 +669,17 @@ export default {
           this.expandedNodes.add(currentPath)
         })
       })
-    } else if (this.sampleData && this.sampleData.dataStructure) {
-      // If data structure exists in store but not properly loaded in component
-      console.log('Data structure found in store but not loaded in component. Forcing reactivity update.')
-      this.$nextTick(() => {
-        // Force a reactivity update to ensure the data is properly bound
-        if (this.sampleData.dataStructure?.path) {
-          this.expandedNodes.add(this.sampleData.dataStructure.path)
-        }
+    }
+
+    // Also expand paths to detected array paths
+    if (this.schemaRules && this.schemaRules.fanout) {
+      this.schemaRules.fanout.forEach(path => {
+        const parts = path.split('.')
+        let currentPath = ''
+        parts.forEach((part, index) => {
+          currentPath = index === 0 ? part : `${currentPath}.${part}`
+          this.expandedNodes.add(currentPath)
+        })
       })
     }
 
@@ -424,11 +693,14 @@ export default {
 
     // Set a small delay to check data and force refresh if needed
     setTimeout(() => {
-      if (!this.jsonData && this.sampleData?.dataStructure) {
+      if (this.jsonData) {
+        console.log('JsonData ready, refreshing component')
+        this.$forceUpdate()
+      } else if (this.sampleData?.dataStructure) {
         console.log('Forcing component refresh to load data structure')
         this.$forceUpdate()
       }
-    }, 500)
+    }, 300)
   }
 }
 </script>
@@ -555,6 +827,14 @@ export default {
   max-height: 400px;
   overflow-y: auto;
   font-family: monospace;
+}
+
+.json-tree-header {
+  background-color: rgba(25, 118, 210, 0.05);
+  padding: 8px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
 }
 
 .json-tree {

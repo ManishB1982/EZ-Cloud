@@ -33,7 +33,8 @@
       "mcp__playwright__browser_close",
       "Bash(export NODE_OPTIONS=\"--openssl-legacy-provider\")",
       "Bash(cat:*)",
-      "Bash(sed:*)"
+      "Bash(sed:*)",
+      "Read(//mnt/g/**)"
     ],
     "deny": []
   }
